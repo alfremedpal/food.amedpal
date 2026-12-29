@@ -12,8 +12,8 @@
  *   - heroes and galleries are capped at --content-width (68ch ≈ 720px)
  */
 
-/** Cards: WebP at q65 is visually indistinguishable at this size. */
-export const CARD_QUALITY = 65;
+/** Cards: displayed small, so they need less quality than the large photos. */
+export const CARD_QUALITY = 75;
 export const CARD_WIDTHS = [360, 540, 720, 1080];
 
 /** Card in a regular grid (listing pages, an establishment's dishes). */
@@ -25,6 +25,6 @@ export const CARD_SIZES_SCROLLER =
   '(max-width: 640px) calc(82vw - 2rem), (max-width: 900px) calc(50vw - 2rem), 340px';
 
 /** Large photos (page heroes, carousels) are worth a bit more quality. */
-export const LARGE_QUALITY = 75;
+export const LARGE_QUALITY = 82;
 export const LARGE_WIDTHS = [480, 720, 1080, 1280];
 export const LARGE_SIZES = '(max-width: 760px) calc(100vw - 2.5rem), 720px';
