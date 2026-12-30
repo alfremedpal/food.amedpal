@@ -1,6 +1,6 @@
 ---
 import type { Lang } from '../i18n/ui';
-import { useTranslations } from '../i18n/utils';
+import { localizedPath, routeSegment, useTranslations } from '../i18n/utils';
 
 interface Props {
   lang: Lang;
@@ -29,6 +29,12 @@ const t = useTranslations(lang);
     <path d="M21 21l-4.3-4.3"></path>
   </svg>
 </button>
+{/* Moved into the search modal; shown when a search finds nothing. */}
+<p class="search-fallback" data-search-fallback hidden>
+  <a href={localizedPath(lang, routeSegment(lang, 'reviews'))}>{t('reviews.title')}</a>
+  <a href={localizedPath(lang, routeSegment(lang, 'places'))}>{t('places.title')}</a>
+</p>
+<p class="search-error" role="alert" data-search-error data-message={t('search.error')}></p>
 
 <script is:inline>
   (() => {
@@ -62,11 +68,18 @@ const t = useTranslations(lang);
       return loading;
     };
 
+    const error = document.querySelector('[data-search-error]');
     const open = async () => {
+      error.textContent = '';
+      const buttons = document.querySelectorAll('[data-search-open]');
+      buttons.forEach((btn) => btn.setAttribute('aria-busy', 'true'));
       try {
         await load();
       } catch {
+        error.textContent = error.dataset.message;
         return;
+      } finally {
+        buttons.forEach((btn) => btn.removeAttribute('aria-busy'));
       }
       if (!modal) {
         // Same as the default modal contents, but with at most one
@@ -80,6 +93,13 @@ const t = useTranslations(lang);
           </pagefind-modal-body>
           <pagefind-modal-footer><pagefind-keyboard-hints></pagefind-keyboard-hints></pagefind-modal-footer>`;
         document.body.append(modal);
+        const fallback = document.querySelector('[data-search-fallback]');
+        modal.querySelector('pagefind-summary').after(fallback);
+        const search = window.PagefindComponents.getInstanceManager().getInstance('default');
+        search.on('results', ({ results }) => {
+          const term = modal.querySelector('input').value.trim();
+          fallback.hidden = !term || results.length > 0;
+        });
       }
       modal.open();
     };
@@ -103,7 +123,54 @@ const t = useTranslations(lang);
   })();
 </script>
 
+<style>
+  [aria-busy='true'] {
+    opacity: 0.5;
+    cursor: progress;
+  }
+  .search-fallback {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+    margin: 0;
+  }
+  .search-fallback[hidden] {
+    display: none;
+  }
+  .search-fallback a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  /* Hangs below the sticky header, which is its containing block. */
+  .search-error {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 1.25rem;
+    margin: 0;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    box-shadow: var(--card-shadow);
+    font-size: 0.9rem;
+  }
+  /* Stays rendered while empty, so screen readers announce the message. */
+  .search-error:empty {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+</style>
+
 <style is:global>
+  /* Pagefind builds its header twice when it moves it into the dialog, which
+     leaves a second close button inside the first header. */
+  .pf-modal-header-content .pf-modal-close {
+    display: none !important;
+  }
+
   /* Pagefind components reset inherited styles; theme them via --pf-*
      mapped to the site tokens, so light/dark follows the site theme. Set on
      the element (not :root) so Pagefind's own :root defaults don't win. */

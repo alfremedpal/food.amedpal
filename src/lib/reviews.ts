@@ -36,3 +36,26 @@ export function sortByDateThenKey(
   const kb = b.data.translationKey ?? reviewSlug(b);
   return ka.localeCompare(kb);
 }
+
+/**
+ * The highest-rated dishes in a city, newest first among equals. At most one
+ * dish per place, so the list also answers "where should I go?".
+ */
+export async function getFavorites(
+  lang: Lang,
+  city: string,
+  limit: number,
+): Promise<Review[]> {
+  const ranked = (await getReviews(lang))
+    .filter((review) => review.data.location === city)
+    .sort((a, b) => b.data.rating - a.data.rating); // stable: keeps newest first
+  const seen = new Set<string>();
+  return ranked
+    .filter(({ id, data }) => {
+      const place = data.establishment?.id ?? data.place ?? id;
+      if (seen.has(place)) return false;
+      seen.add(place);
+      return true;
+    })
+    .slice(0, limit);
+}

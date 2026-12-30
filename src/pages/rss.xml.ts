@@ -23,6 +23,6 @@ export async function GET(context: APIContext) {
       ),
       categories: review.data.tags,
     })),
-    customData: `<language>es-ES</language>`,
+    customData: `<language>es-MX</language>`,
   });
 }

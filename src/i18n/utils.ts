@@ -45,12 +45,14 @@ export function formatPrice(
   return new Intl.NumberFormat(lang === "es" ? "es-MX" : "en-US", {
     style: "currency",
     currency: price.currency,
+    // $340, not $340.00; keep the cents when there are any.
+    ...(Number.isInteger(price.amount) && { minimumFractionDigits: 0 }),
   }).format(price.amount);
 }
 
 /** Format a date for display in the given language. */
 export function formatDate(date: Date, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-US", {
+  return new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",

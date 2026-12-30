@@ -1,0 +1,80 @@
+{/*
+  Shown on the Spanish home page only, to visitors whose browser isn't Spanish
+  and who haven't picked a language yet. Both answers are remembered. In
+  English on purpose: it speaks to people who may not read Spanish.
+*/}
+
+<div class="offer" lang="en" data-lang-offer hidden>
+  <a href="/en/" hreflang="en" data-lang-accept>Read this in English</a>
+  <button type="button" aria-label="Dismiss" data-lang-dismiss>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18"></path>
+    </svg>
+  </button>
+</div>
+
+{/* Inline and right after the markup, so it shows before first paint. */}
+<script is:inline>
+  (() => {
+    const offer = document.querySelector('[data-lang-offer]');
+    const save = (lang) => {
+      try {
+        localStorage.setItem('lang', lang);
+      } catch {}
+    };
+    let stored = null;
+    try {
+      stored = localStorage.getItem('lang');
+    } catch {}
+    const browser = (navigator.languages?.[0] || navigator.language || '').toLowerCase();
+    offer.hidden = !!stored || !browser || browser.startsWith('es');
+    offer
+      .querySelector('[data-lang-accept]')
+      .addEventListener('click', () => save('en'));
+    offer.querySelector('[data-lang-dismiss]').addEventListener('click', () => {
+      save('es');
+      offer.hidden = true;
+    });
+  })();
+</script>
+
+<style>
+  .offer {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: fit-content;
+    margin-top: 1rem;
+    padding-inline-start: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    font-size: 0.95rem;
+  }
+  .offer[hidden] {
+    display: none;
+  }
+  .offer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  button:hover {
+    color: var(--text);
+  }
+</style>

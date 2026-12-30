@@ -24,3 +24,7 @@ pnpm-debug.log*
 .idea/
 
 /scripts/imgs/*
+
+# local AI tooling (Claude Code, impeccable)
+.claude/
+.impeccable/

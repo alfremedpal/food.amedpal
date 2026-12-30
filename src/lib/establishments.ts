@@ -41,6 +41,38 @@ export async function getReviewsForEstablishment(
 }
 
 /**
+ * Published establishments with their dish count, most recently visited first:
+ * ordered by the newer of the place's own pubDate and its latest dish.
+ */
+export async function getRecentlyVisited(
+  lang: Lang,
+): Promise<{ establishment: Establishment; dishCount: number }[]> {
+  const items = await Promise.all(
+    (await getEstablishments(lang)).map(async (establishment) => {
+      const dishes = await getReviewsForEstablishment(establishment);
+      const lastVisit = Math.max(
+        establishment.data.pubDate.valueOf(),
+        ...dishes.map((dish) => dish.data.pubDate.valueOf()),
+      );
+      return { establishment, dishCount: dishes.length, lastVisit };
+    }),
+  );
+  return items.sort((a, b) => b.lastVisit - a.lastVisit);
+}
+
+/**
+ * The establishment a review belongs to, if its page exists. Drafts aren't
+ * built in production, so linking to one would 404.
+ */
+export async function getLinkableEstablishment(
+  review: Review,
+): Promise<Establishment | undefined> {
+  const { establishment } = review.data;
+  const entry = establishment && (await getEntry(establishment));
+  return entry && !(import.meta.env.PROD && entry.data.draft) ? entry : undefined;
+}
+
+/**
  * Name of the location a review was eaten at, if it sets `branch`. Throws on an
  * unknown id so a typo fails the build.
  */

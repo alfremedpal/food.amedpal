@@ -8,7 +8,8 @@
  *   - .container: max 1080px wide, 1.25rem side padding
  *   - card grids: repeat(auto-fill, minmax(280px, 1fr)), 1.5rem gap
  *     → 1 column on phones, 2 on tablets, 3 (≈330px each) on desktop
- *   - home-page grids become a swipeable row of 82%-wide cards ≤640px
+ *   - home-page grids are always 3 columns, and a swipeable row of cards
+ *     (82% wide, at most 320px) ≤720px
  *   - heroes and galleries are capped at --content-width (68ch ≈ 720px)
  */
 
@@ -20,9 +21,9 @@ export const CARD_WIDTHS = [360, 540, 720, 1080];
 export const CARD_SIZES_GRID =
   '(max-width: 640px) calc(100vw - 2.5rem), (max-width: 900px) calc(50vw - 2rem), 340px';
 
-/** Card in the home page's mobile swipe row (82% of the container). */
+/** Card in the home page's rows (swipeable on mobile). */
 export const CARD_SIZES_SCROLLER =
-  '(max-width: 640px) calc(82vw - 2rem), (max-width: 900px) calc(50vw - 2rem), 340px';
+  '(max-width: 390px) calc(82vw - 2rem), (max-width: 720px) 320px, (max-width: 1080px) calc(33vw - 1.5rem), 340px';
 
 /** Large photos (page heroes, carousels) are worth a bit more quality. */
 export const LARGE_QUALITY = 82;

@@ -4,5 +4,7 @@
   "compatibility_date": "2025-09-11",
   "assets": {
     "directory": "./dist",
+    // Serve dist/404.html (src/pages/404.astro) for unknown URLs.
+    "not_found_handling": "404-page",
   },
 }

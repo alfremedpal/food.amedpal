@@ -45,24 +45,16 @@ const gaId = import.meta.env.PROD ? 'G-845XVYTHK8' : undefined;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     {/*
-      Language default: on the Spanish root, if the visitor hasn't chosen a
-      language and their browser isn't Spanish, send them to the English site.
-      A stored choice (set by the language switcher) always wins. Runs first so
-      it can redirect before any assets load; only ever /  →  /en/ (no loop).
+      On the Spanish root, send visitors who have already chosen English to the
+      English site. Everyone else stays; LanguageOffer suggests English to
+      non-Spanish browsers. Runs first so it can redirect before any assets
+      load; only ever /  →  /en/ (no loop).
     */}
     <script is:inline>
       (() => {
         if (location.pathname !== '/') return;
         try {
-          var stored = localStorage.getItem('lang');
-          if (stored !== 'es' && stored !== 'en') {
-            var pref =
-              (navigator.languages && navigator.languages[0]) ||
-              navigator.language ||
-              '';
-            stored = pref.toLowerCase().indexOf('es') === 0 ? 'es' : 'en';
-          }
-          if (stored === 'en') location.replace('/en/');
+          if (localStorage.getItem('lang') === 'en') location.replace('/en/');
         } catch (e) {}
       })();
     </script>
@@ -91,11 +83,11 @@ const gaId = import.meta.env.PROD ? 'G-845XVYTHK8' : undefined;
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={pageDescription} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_MX' : 'en_US'} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:alt" content={pageTitle} />
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={pageDescription} />
     <meta name="twitter:image" content={ogImage} />
@@ -122,6 +114,11 @@ const gaId = import.meta.env.PROD ? 'G-845XVYTHK8' : undefined;
           ),
       )
     }
+    {
+      alternates.es && (
+        <link rel="alternate" hreflang="x-default" href={new URL(alternates.es, Astro.site)} />
+      )
+    }
 
     {/*
       Only stamp data-theme when the visitor has made an explicit choice.
@@ -134,6 +131,9 @@ const gaId = import.meta.env.PROD ? 'G-845XVYTHK8' : undefined;
           const stored = localStorage.getItem('theme');
           if (stored === 'light' || stored === 'dark') {
             document.documentElement.setAttribute('data-theme', stored);
+            document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+              meta.content = stored === 'dark' ? '#17181a' : '#fafafa';
+            });
           }
         } catch {}
       })();
@@ -160,10 +160,11 @@ const gaId = import.meta.env.PROD ? 'G-845XVYTHK8' : undefined;
     }
   </head>
   <body>
+    <a class="skip-link" href="#main">{t('nav.skip')}</a>
     <Header lang={lang} alternates={alternates} />
-    <main class="container">
+    <main class="container" id="main" tabindex="-1">
       <slot />
     </main>
-    <Footer />
+    <Footer lang={lang} />
   </body>
 </html>

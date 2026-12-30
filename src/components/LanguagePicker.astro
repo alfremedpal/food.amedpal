@@ -16,9 +16,8 @@ const codes = Object.keys(languages) as Lang[];
   <button
     type="button"
     class="lang-btn"
-    aria-haspopup="true"
     aria-expanded="false"
-    aria-label={t('lang.switch')}
+    aria-label={`${lang.toUpperCase()}, ${t('lang.switch')}`}
     data-lang-toggle
   >
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -35,24 +34,24 @@ const codes = Object.keys(languages) as Lang[];
     </svg>
   </button>
 
-  <ul class="lang-menu" role="menu">
+  <ul class="lang-menu">
     {
       codes.map((code) => {
         const isCurrent = code === lang;
         const href = alternates[code];
         return (
-          <li role="none">
+          <li>
             {isCurrent ? (
-              <span class="item" role="menuitem" aria-current="true">
+              <span class="item" aria-current="true">
                 {languages[code]}
                 <span class="check" aria-hidden="true">✓</span>
               </span>
             ) : href ? (
-              <a class="item" role="menuitem" href={href} hreflang={code}>
+              <a class="item" href={href} hreflang={code}>
                 {languages[code]}
               </a>
             ) : (
-              <span class="item disabled" role="menuitem" aria-disabled="true">
+              <span class="item disabled" aria-disabled="true">
                 {languages[code]}
               </span>
             )}
@@ -82,6 +81,17 @@ const codes = Object.keys(languages) as Lang[];
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  /* Extend the touch area to 44px without growing the button. */
+  @media (max-width: 640px) {
+    .lang-btn {
+      position: relative;
+    }
+    .lang-btn::after {
+      content: '';
+      position: absolute;
+      inset: -0.25rem;
+    }
   }
   .lang-btn:hover {
     border-color: var(--accent);
@@ -169,10 +179,7 @@ const codes = Object.keys(languages) as Lang[];
       }
     };
 
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggle();
-    });
+    btn.addEventListener('click', toggle);
     document.addEventListener('click', (e) => {
       if (!dd.contains(e.target as Node)) close();
     });

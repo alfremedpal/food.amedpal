@@ -32,12 +32,12 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 
 <header class="site-header" data-header>
   <div class="container bar">
-    <a class="brand" href={localizedPath(lang)}>{t('site.title')}</a>
+    <a class="brand" href={localizedPath(lang)}><span class="full">{t('site.title')}</span><span class="short">{t('site.shortTitle')}</span></a>
 
     <div class="cluster">
       <!-- Collapses behind the burger on mobile -->
       <div class="collapsible" id="nav-menu">
-        <nav class="main-nav" aria-label={t('nav.reviews')}>
+        <nav class="main-nav" aria-label={t('nav.label')}>
           {
             nav.map((item) => {
               const path = item.href.replace(/\/$/, '') || '/';
@@ -82,6 +82,21 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
   </div>
 </header>
 
+{/* Without JavaScript nothing can open the menus, so show their links. */}
+<noscript>
+  <style is:inline>
+    .site-header .lang-btn { display: none; }
+    .site-header .lang-menu { display: flex; position: static; min-width: 0; box-shadow: none; }
+    @media (max-width: 640px) {
+      .site-header .bar { flex-wrap: wrap; }
+      .site-header .cluster { flex-wrap: wrap; }
+      .site-header .collapsible { display: flex !important; position: static !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+      .site-header .main-nav { flex-direction: row !important; gap: 1rem !important; }
+      .site-header .burger { display: none !important; }
+    }
+  </style>
+</noscript>
+
 <style>
   .site-header {
     position: sticky;
@@ -105,6 +120,9 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
     text-decoration: none;
     min-width: 0;
     margin-inline-end: auto;
+  }
+  .brand .short {
+    display: none;
   }
   .cluster {
     display: flex;
@@ -148,6 +166,12 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
     .brand {
       font-size: 1.05rem;
     }
+    .brand .full {
+      display: none;
+    }
+    .brand .short {
+      display: inline;
+    }
     .burger {
       display: inline-flex;
     }
@@ -170,8 +194,14 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
     }
     .main-nav {
       flex-direction: column;
+      gap: 0;
       width: 100%;
       font-size: 1.05rem;
+    }
+    .main-nav a {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
     }
   }
 </style>
@@ -186,11 +216,22 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
 
-    btn.addEventListener('click', () =>
-      setOpen(!header.hasAttribute('data-nav-open')),
-    );
+    btn.addEventListener('click', () => {
+      const open = !header.hasAttribute('data-nav-open');
+      setOpen(open);
+      // The menu sits before the button in the DOM, so lead focus into it.
+      if (open) header.querySelector<HTMLElement>('.main-nav a')?.focus();
+    });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape' || !header.hasAttribute('data-nav-open')) return;
+      setOpen(false);
+      (btn as HTMLElement).focus();
+    });
+    // A tap outside closes it, including on the language or search buttons.
+    const menu = header.querySelector('#nav-menu');
+    document.addEventListener('click', (e) => {
+      const target = e.target as Node;
+      if (!btn.contains(target) && !menu?.contains(target)) setOpen(false);
     });
     // Close the menu after following the reviews link
     header

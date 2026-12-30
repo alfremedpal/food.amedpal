@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { languages, type Lang } from '../i18n/ui';
+import { localizedPath, routeSegment, useTranslations } from '../i18n/utils';
+
+// One static page serves every unknown URL, so it speaks both languages.
+const langs = Object.keys(languages) as Lang[];
+---
+
+<BaseLayout lang="es" title="404" alternates={{ es: '/', en: '/en/' }}>
+  {
+    langs.map((lang, i) => {
+      const t = useTranslations(lang);
+      const Heading = i === 0 ? 'h1' : 'h2';
+      return (
+        <section lang={lang}>
+          <Heading class="title">{t('notFound.title')}</Heading>
+          <p>{t('notFound.text')}</p>
+          <p class="links">
+            <a href={localizedPath(lang)}>{t('breadcrumb.home')}</a>
+            <a href={localizedPath(lang, routeSegment(lang, 'reviews'))}>{t('reviews.title')}</a>
+            <a href={localizedPath(lang, routeSegment(lang, 'places'))}>{t('places.title')}</a>
+          </p>
+        </section>
+      );
+    })
+  }
+</BaseLayout>
+
+<style>
+  section {
+    padding-top: 3rem;
+  }
+  .title {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    text-decoration: none;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+</style>

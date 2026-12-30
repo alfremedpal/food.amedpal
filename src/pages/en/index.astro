@@ -3,12 +3,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ReviewCard from '../../components/ReviewCard.astro';
 import EstablishmentCard from '../../components/EstablishmentCard.astro';
 import { CARD_SIZES_SCROLLER } from '../../lib/images';
+import CardRow from '../../components/CardRow.astro';
 import AnnouncementList from '../../components/AnnouncementList.astro';
-import { getReviews } from '../../lib/reviews';
-import {
-  getEstablishments,
-  getReviewsForEstablishment,
-} from '../../lib/establishments';
+import { getFavorites, getReviews } from '../../lib/reviews';
+import { getRecentlyVisited } from '../../lib/establishments';
 import { getAnnouncements } from '../../lib/announcements';
 import { useTranslations, localizedPath, routeSegment } from '../../i18n/utils';
 import { jsonLdGraph, siteIdentitySchema } from '../../lib/schema';
@@ -16,10 +14,8 @@ import { jsonLdGraph, siteIdentitySchema } from '../../lib/schema';
 const lang = 'en' as const;
 const t = useTranslations(lang);
 const reviews = (await getReviews(lang)).slice(0, 6);
-const establishments = (await getEstablishments(lang)).slice(0, 3);
-const dishCounts = await Promise.all(
-  establishments.map(async (e) => (await getReviewsForEstablishment(e)).length),
-);
+const favorites = await getFavorites(lang, 'Mérida', 3);
+const establishments = (await getRecentlyVisited(lang)).slice(0, 3);
 const announcements = (await getAnnouncements(lang)).slice(0, 4);
 const alternates = { es: '/', en: '/en/' };
 
@@ -39,69 +35,73 @@ const schema = jsonLdGraph(
     <p class="intro">{t('home.intro')}</p>
   </section>
 
+  {
+    favorites.length > 0 && (
+      <section>
+        <CardRow title={t('home.favorites')} heading="h2" count={favorites.length}>
+          {favorites.map((review, i) => (
+            <ReviewCard
+              review={review}
+              lang={lang}
+              eager
+              priority={i === 0}
+              sizes={CARD_SIZES_SCROLLER}
+            />
+          ))}
+        </CardRow>
+      </section>
+    )
+  }
+
   <section>
     <h2>{t('home.latest')}</h2>
 
-    <h3 class="subhead">{t('home.dishes')}</h3>
     {
       reviews.length === 0 ? (
         <p class="empty">{t('reviews.empty')}</p>
       ) : (
-        <>
-          <div class="grid">
-            {reviews.map((review, i) => (
-              <ReviewCard
-                review={review}
-                lang={lang}
-                eager={i < 6}
-                priority={i === 0}
-                sizes={CARD_SIZES_SCROLLER}
-              />
-            ))}
-            <a
-              class="more-card"
-              href={localizedPath(lang, routeSegment(lang, 'reviews'))}
-            >
-              {t('home.moreDishes')}
-            </a>
-          </div>
-          <p class="more">
-            <a href={localizedPath(lang, routeSegment(lang, 'reviews'))}>
-              {t('home.moreDishes')}
-            </a>
-          </p>
-        </>
+        <CardRow
+          title={t('home.dishes')}
+          count={reviews.length}
+          more={{
+            href: localizedPath(lang, routeSegment(lang, 'reviews')),
+            label: t('home.moreDishes'),
+          }}
+        >
+          {reviews.map((review) => (
+            <ReviewCard
+              review={review}
+              lang={lang}
+              heading="h4"
+              sizes={CARD_SIZES_SCROLLER}
+            />
+          ))}
+        </CardRow>
       )
     }
 
-    <h3 class="subhead">{t('home.places')}</h3>
     {
       establishments.length === 0 ? (
         <p class="empty">{t('places.empty')}</p>
       ) : (
-        <>
-          <div class="grid">
-            {establishments.map((establishment, i) => (
-              <EstablishmentCard
-                establishment={establishment}
-                lang={lang}
-                dishCount={dishCounts[i]}
-                sizes={CARD_SIZES_SCROLLER}
-              />
-            ))}
-            <a
-              class="more-card"
-              href={localizedPath(lang, routeSegment(lang, 'places'))}
-            >
-              {t('home.morePlaces')}
-            </a>
-          </div>
-          <p class="more">
-            <a href={localizedPath(lang, routeSegment(lang, 'places'))}>
-              {t('home.morePlaces')}
-            </a>
-          </p>
-        </>
+        <CardRow
+          title={t('home.places')}
+          count={establishments.length}
+          more={{
+            href: localizedPath(lang, routeSegment(lang, 'places')),
+            label: t('home.morePlaces'),
+          }}
+        >
+          {establishments.map(({ establishment, dishCount }) => (
+            <EstablishmentCard
+              establishment={establishment}
+              lang={lang}
+              heading="h4"
+              dishCount={dishCount}
+              sizes={CARD_SIZES_SCROLLER}
+            />
+          ))}
+        </CardRow>
       )
     }
   </section>
@@ -109,7 +109,7 @@ const schema = jsonLdGraph(
   {
     announcements.length > 0 && (
       <section>
-        <h2>{t('home.announcements')}</h2>
+        <h2 class="notes">{t('home.announcements')}</h2>
         <AnnouncementList announcements={announcements} lang={lang} />
       </section>
     )
@@ -122,82 +122,26 @@ const schema = jsonLdGraph(
     max-width: var(--content-width);
   }
   .hero h1 {
-    font-size: clamp(2.2rem, 6vw, 3.2rem);
-    margin: 0 0 0.75rem;
+    font-size: clamp(1.7rem, 4.5vw, 2.2rem);
+    margin: 0 0 0.5rem;
   }
   .intro {
-    font-size: 1.2rem;
-    color: var(--text-muted);
+    margin: 0;
+    font-size: clamp(1.2rem, 3vw, 1.4rem);
+    line-height: 1.5;
+    text-wrap: pretty;
   }
   h2 {
-    margin: 2rem 0 1.25rem;
+    margin: 3rem 0 1.25rem;
     font-size: clamp(1.4rem, 6vw, 1.9rem);
   }
-  .subhead {
-    margin: 2rem 0 1rem;
-    font-size: 1.4rem;
-    color: var(--text-muted);
-  }
-  .more {
-    margin-top: 1.5rem;
-  }
-  .more a {
-    font-weight: 600;
+  /* Site news is a footnote next to the reviews. */
+  .notes {
+    margin-bottom: 0.25rem;
+    font-size: 1.1rem;
     text-decoration: none;
-  }
-  .more a:hover {
-    text-decoration: underline;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1.5rem;
-  }
-  /* Closing card of the mobile carousel; the grid uses the link below it. */
-  .more-card {
-    display: none;
   }
   .empty {
     color: var(--text-muted);
-  }
-
-  /* On mobile the reviews become a swipeable, snapping carousel that
-     bleeds to the screen edges. Desktop keeps the grid above. */
-  @media (max-width: 640px) {
-    .grid {
-      display: flex;
-      grid-template-columns: none;
-      gap: 1rem;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      /* extend past the container's 1.25rem gutter, then pad it back */
-      margin-inline: -1.25rem;
-      padding-inline: 1.25rem;
-      scroll-padding-inline: 1.25rem;
-      scrollbar-width: none;
-    }
-    .grid::-webkit-scrollbar {
-      display: none;
-    }
-    .grid > :global(.card),
-    .more-card {
-      flex: 0 0 82%;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-    }
-    .more-card {
-      display: grid;
-      place-items: center;
-      padding: 1.5rem;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--bg-elevated);
-      box-shadow: var(--card-shadow);
-      font-size: 1.2rem;
-      font-weight: 600;
-      text-align: center;
-      text-decoration: none;
-    }
   }
 </style>
