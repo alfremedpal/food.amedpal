@@ -16,7 +16,7 @@ import { jsonLdGraph, siteIdentitySchema } from '../lib/schema';
 const lang = 'es' as const;
 const t = useTranslations(lang);
 const reviews = (await getReviews(lang)).slice(0, 6);
-const establishments = (await getEstablishments(lang)).slice(0, 6);
+const establishments = (await getEstablishments(lang)).slice(0, 3);
 const dishCounts = await Promise.all(
   establishments.map(async (e) => (await getReviewsForEstablishment(e)).length),
 );
@@ -58,6 +58,12 @@ const schema = jsonLdGraph(
                 sizes={CARD_SIZES_SCROLLER}
               />
             ))}
+            <a
+              class="more-card"
+              href={localizedPath(lang, routeSegment(lang, 'reviews'))}
+            >
+              {t('home.moreDishes')}
+            </a>
           </div>
           <p class="more">
             <a href={localizedPath(lang, routeSegment(lang, 'reviews'))}>
@@ -83,6 +89,12 @@ const schema = jsonLdGraph(
                 sizes={CARD_SIZES_SCROLLER}
               />
             ))}
+            <a
+              class="more-card"
+              href={localizedPath(lang, routeSegment(lang, 'places'))}
+            >
+              {t('home.morePlaces')}
+            </a>
           </div>
           <p class="more">
             <a href={localizedPath(lang, routeSegment(lang, 'places'))}>
@@ -141,6 +153,10 @@ const schema = jsonLdGraph(
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 1.5rem;
   }
+  /* Closing card of the mobile carousel; the grid uses the link below it. */
+  .more-card {
+    display: none;
+  }
   .empty {
     color: var(--text-muted);
   }
@@ -164,10 +180,24 @@ const schema = jsonLdGraph(
     .grid::-webkit-scrollbar {
       display: none;
     }
-    .grid > :global(.card) {
+    .grid > :global(.card),
+    .more-card {
       flex: 0 0 82%;
       scroll-snap-align: start;
       scroll-snap-stop: always;
+    }
+    .more-card {
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elevated);
+      box-shadow: var(--card-shadow);
+      font-size: 1.2rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
     }
   }
 </style>
