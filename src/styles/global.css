@@ -246,6 +246,72 @@ img {
   border: 0;
 }
 
+/* Review and place cards as compact rows on phones: photo on the left; name,
+   place, three lines of opinion, then rating and price on the right. */
+@media (max-width: 640px) {
+  article.card.compact {
+    display: grid;
+    grid-template-columns: 7rem auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+  }
+  /* Lets the photo and the pills join the card's own grid. */
+  article.card.compact .cover {
+    display: contents;
+  }
+  article.card.compact .cover > :first-child {
+    grid-area: 1 / 1 / 3 / 2;
+    width: 100%;
+    /* Fill the row's height without the photo adding to it. */
+    height: 0;
+    min-height: 100%;
+    aspect-ratio: auto;
+  }
+  article.card.compact .body {
+    grid-area: 1 / 2 / 2 / 4;
+    padding: 0.7rem 0.9rem 0.3rem;
+  }
+  article.card.compact .name {
+    font-size: 1.05rem;
+  }
+  article.card.compact .where {
+    margin-bottom: 0.25rem;
+    font-size: 0.8rem;
+  }
+  article.card.compact .desc {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    -webkit-line-clamp: 3;
+  }
+  article.card.compact .foot {
+    display: none;
+  }
+  article.card.compact :is(.badge, .price-badge) {
+    position: static;
+    height: auto;
+    padding: 0.2rem 0.9rem 0.75rem;
+    border: 0;
+    background: none;
+  }
+  article.card.compact .badge {
+    grid-area: 2 / 2;
+  }
+  article.card.compact .price-badge {
+    grid-area: 2 / 3;
+    justify-self: end;
+  }
+}
+/* Too narrow for five stars next to the price: one star and the number. */
+@media (max-width: 374px) {
+  article.card.compact .rating {
+    width: 1em;
+    overflow: hidden;
+  }
+  article.card.compact .stars-fg {
+    width: 100% !important;
+  }
+}
+
 /* First tab stop on every page; only visible while focused. */
 .skip-link {
   position: absolute;

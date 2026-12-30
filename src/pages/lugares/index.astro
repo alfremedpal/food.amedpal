@@ -51,6 +51,7 @@ const schema = jsonLdGraph([
       <div class="grid">
         {establishments.map((establishment, i) => (
           <EstablishmentCard
+            compact
             establishment={establishment}
             lang={lang}
             dishCount={counts[i]}
@@ -70,6 +71,12 @@ const schema = jsonLdGraph([
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 1.5rem;
+  }
+  @media (max-width: 640px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
   }
   .empty {
     color: var(--text-muted);

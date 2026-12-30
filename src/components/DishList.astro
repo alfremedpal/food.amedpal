@@ -1,0 +1,206 @@
+---
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+import type { Review } from '../lib/reviews';
+import ReviewCard from './ReviewCard.astro';
+
+interface Props {
+  reviews: Review[];
+  lang: Lang;
+}
+const { reviews, lang } = Astro.props;
+const t = useTranslations(lang);
+
+// Cities with their dish count, most reviewed first.
+const counts = new Map<string, number>();
+for (const { data } of reviews) {
+  if (data.location) counts.set(data.location, (counts.get(data.location) ?? 0) + 1);
+}
+const cities = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], lang));
+const minimums = [3, 3.5, 4, 4.5];
+---
+
+{/* Every dish, filterable by city and rating. Without JS all dishes show. */}
+<form class="filters" data-dish-filters hidden>
+  <label>
+    {t('filter.city')}
+    <select name="city" autocomplete="off">
+      <option value="">{t('filter.city.all')}</option>
+      {cities.map(([city, count]) => <option value={city}>{city} ({count})</option>)}
+    </select>
+  </label>
+  <label>
+    {t('filter.rating')}
+    <select name="min" autocomplete="off">
+      <option value="">{t('filter.rating.all')}</option>
+      {minimums.map((min) => <option value={min}>{min} {t('filter.rating.min')}</option>)}
+    </select>
+  </label>
+  <p class="status">
+    <span role="status">
+      <span data-count>{reviews.length}</span>{' '}
+      <span data-one hidden>{t('filter.count.one')}</span>
+      <span data-other>{t('filter.count.other')}</span>
+    </span>
+    <button type="reset" data-clear hidden>{t('filter.clear')}</button>
+  </p>
+</form>
+
+<div class="grid">
+  {
+    reviews.map((review, i) => (
+      <div class="dish" data-city={review.data.location} data-rating={review.data.rating}>
+        <ReviewCard review={review} lang={lang} compact eager={i < 6} />
+      </div>
+    ))
+  }
+</div>
+<p class="empty" data-empty hidden>{t('filter.empty')}</p>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-dish-filters]');
+  if (form) {
+    const find = <T extends HTMLElement>(selector: string) =>
+      document.querySelector<T>(selector)!;
+    const city = find<HTMLSelectElement>('[name="city"]');
+    const min = find<HTMLSelectElement>('[name="min"]');
+    const dishes = document.querySelectorAll<HTMLElement>('.dish');
+
+    const apply = () => {
+      let visible = 0;
+      dishes.forEach((dish) => {
+        dish.hidden =
+          (city.value !== '' && dish.dataset.city !== city.value) ||
+          Number(dish.dataset.rating) < Number(min.value);
+        if (!dish.hidden) visible++;
+      });
+      find('[data-count]').textContent = String(visible);
+      find('[data-one]').hidden = visible !== 1;
+      find('[data-other]').hidden = visible === 1;
+      find('[data-empty]').hidden = visible > 0;
+      find('[data-clear]').hidden = !city.value && !min.value;
+    };
+
+    // The URL holds the filters, so they survive opening a dish and going back,
+    // and a filtered list can be shared.
+    const save = () => {
+      const url = new URL(location.href);
+      for (const { name, value } of [city, min]) {
+        if (value) url.searchParams.set(name, value);
+        else url.searchParams.delete(name);
+      }
+      history.replaceState(history.state, '', url);
+    };
+
+    const params = new URLSearchParams(location.search);
+    for (const select of [city, min]) {
+      const value = params.get(select.name);
+      if ([...select.options].some((option) => option.value === value)) {
+        select.value = value!;
+      }
+    }
+    apply();
+    form.hidden = false;
+
+    form.addEventListener('change', () => {
+      apply();
+      save();
+    });
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('reset', (event) => {
+      event.preventDefault();
+      city.value = min.value = '';
+      apply();
+      save();
+      city.focus(); // the clear button that had focus is now hidden
+    });
+  }
+</script>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .filters[hidden],
+  .dish[hidden] {
+    display: none;
+  }
+  label {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  select {
+    min-height: 2.75rem;
+    max-width: 100%;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem; /* below 16px, iOS zooms in on focus */
+    cursor: pointer;
+  }
+  select:hover {
+    border-color: var(--accent);
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.75rem;
+    margin: 0;
+    color: var(--text-muted);
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  button:hover {
+    color: var(--accent-hover);
+  }
+  /* Keep cards in a row equally tall through the wrapper. */
+  .dish {
+    display: grid;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+  .empty {
+    color: var(--text-muted);
+  }
+  @media (max-width: 640px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+    label {
+      flex: 1 1 8rem;
+      min-width: 0;
+    }
+    select {
+      width: 100%;
+    }
+    .status {
+      flex-basis: 100%;
+      justify-content: space-between;
+    }
+  }
+</style>

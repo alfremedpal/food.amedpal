@@ -9,7 +9,7 @@ import {
   getLinkableEstablishment,
 } from '../lib/establishments';
 import Rating from './Rating.astro';
-import { CARD_QUALITY, CARD_SIZES_GRID, CARD_WIDTHS } from '../lib/images';
+import { CARD_QUALITY, CARD_SIZES_COMPACT, CARD_SIZES_GRID, CARD_WIDTHS } from '../lib/images';
 
 interface Props {
   review: Review;
@@ -20,6 +20,8 @@ interface Props {
   eager?: boolean;
   /** Mark the cover as the page's likely LCP image (fetchpriority=high). Use on one card only. */
   priority?: boolean;
+  /** Show as a compact row on phones (styles in global.css). For long lists. */
+  compact?: boolean;
   /** `sizes` for the cover image; defaults to a regular card grid. */
   sizes?: string;
 }
@@ -29,7 +31,8 @@ const {
   heading: Heading = 'h3',
   eager = false,
   priority = false,
-  sizes = CARD_SIZES_GRID,
+  compact = false,
+  sizes = compact ? CARD_SIZES_COMPACT : CARD_SIZES_GRID,
 } = Astro.props;
 const href = localizedPath(
   lang,
@@ -47,7 +50,7 @@ const placeLinks = placeHref && placeHref !== Astro.url.pathname;
 const priceLabel = price ? formatPrice(price, lang) : undefined;
 ---
 
-<article class="card">
+<article class:list={['card', { compact }]}>
   <div class="cover">
     {
       heroImage ? (

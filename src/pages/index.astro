@@ -41,7 +41,15 @@ const schema = jsonLdGraph(
   {
     favorites.length > 0 && (
       <section>
-        <CardRow title={t('home.favorites')} heading="h2" count={favorites.length}>
+        <CardRow
+          title={t('home.favorites')}
+          heading="h2"
+          count={favorites.length}
+          more={{
+            href: `${localizedPath(lang, routeSegment(lang, 'reviews'))}?city=${encodeURIComponent('Mérida')}&min=4`,
+            label: t('home.moreFavorites'),
+          }}
+        >
           {favorites.map((review, i) => (
             <ReviewCard
               review={review}

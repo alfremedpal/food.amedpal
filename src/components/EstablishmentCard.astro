@@ -5,7 +5,7 @@ import { localizedPath, routeSegment, useTranslations } from '../i18n/utils';
 import { establishmentSlug, type Establishment } from '../lib/establishments';
 import Rating from './Rating.astro';
 import HeroPlaceholder from './HeroPlaceholder.astro';
-import { CARD_QUALITY, CARD_SIZES_GRID, CARD_WIDTHS } from '../lib/images';
+import { CARD_QUALITY, CARD_SIZES_COMPACT, CARD_SIZES_GRID, CARD_WIDTHS } from '../lib/images';
 
 interface Props {
   establishment: Establishment;
@@ -14,10 +14,19 @@ interface Props {
   heading?: 'h3' | 'h4';
   /** How many dishes are reviewed here; hidden when zero. */
   dishCount?: number;
+  /** Show as a compact row on phones (styles in global.css). For long lists. */
+  compact?: boolean;
   /** `sizes` for the cover image; defaults to a regular card grid. */
   sizes?: string;
 }
-const { establishment, lang, heading: Heading = 'h3', dishCount, sizes = CARD_SIZES_GRID } = Astro.props;
+const {
+  establishment,
+  lang,
+  heading: Heading = 'h3',
+  dishCount,
+  compact = false,
+  sizes = compact ? CARD_SIZES_COMPACT : CARD_SIZES_GRID,
+} = Astro.props;
 const href = localizedPath(
   lang,
   `${routeSegment(lang, 'places')}/${establishmentSlug(establishment)}`,
@@ -33,7 +42,7 @@ const where = [
   .join(' · ');
 ---
 
-<article class="card">
+<article class:list={['card', { compact }]}>
   <div class="cover">
     {
       heroImage ? (

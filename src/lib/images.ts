@@ -21,6 +21,10 @@ export const CARD_WIDTHS = [360, 540, 720, 1080];
 export const CARD_SIZES_GRID =
   '(max-width: 640px) calc(100vw - 2.5rem), (max-width: 900px) calc(50vw - 2rem), 340px';
 
+/** Same grid, with cards shown as compact rows on phones. */
+export const CARD_SIZES_COMPACT =
+  '(max-width: 640px) 112px, (max-width: 900px) calc(50vw - 2rem), 340px';
+
 /** Card in the home page's rows (swipeable on mobile). */
 export const CARD_SIZES_SCROLLER =
   '(max-width: 390px) calc(82vw - 2rem), (max-width: 720px) 320px, (max-width: 1080px) calc(33vw - 1.5rem), 340px';
