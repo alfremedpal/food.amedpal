@@ -39,6 +39,8 @@ const reviews = defineCollection({
      * use the free-text `place` for those. Validated at build time.
      */
     establishment: reference('establishments').optional(),
+    /** Which of the establishment's `branches` (by id) this was eaten at. */
+    branch: z.string().optional(),
     /** Full CDN URL of the cover image (e.g. https://cdn.food.amedpal.com/…). */
     heroImage: z.string().url().optional(),
     /** Slug of the same review in the other language, for the lang switcher. */
@@ -67,6 +69,20 @@ const establishments = defineCollection({
     tags: z.array(z.string()).default([]),
     /** City or area. */
     location: z.string().optional(),
+    /**
+     * Only for places with several locations: adds a switch that filters the
+     * dish list. Reviews pick one through their `branch` field.
+     */
+    branches: z
+      .array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          /** Optional score for this location, 0–5. */
+          rating: z.number().min(0).max(5).optional(),
+        }),
+      )
+      .default([]),
     /** Full CDN URL of the cover image (e.g. https://cdn.food.amedpal.com/…). */
     heroImage: z.string().url().optional(),
     /** Slug of the same establishment in the other language, for the switcher. */

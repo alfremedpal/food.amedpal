@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import type { Lang } from '../i18n/ui';
 import { formatDate, formatPrice, localizedPath, routeSegment } from '../i18n/utils';
 import { reviewSlug, type Review } from '../lib/reviews';
+import { getBranchName } from '../lib/establishments';
 import Rating from './Rating.astro';
 import { CARD_QUALITY, CARD_SIZES_GRID, CARD_WIDTHS } from '../lib/images';
 
@@ -23,7 +24,7 @@ const href = localizedPath(
 );
 const { title, description, pubDate, tags, heroImage, rating, place, location, price } =
   review.data;
-const where = [place, location].filter(Boolean).join(' · ');
+const where = [place, await getBranchName(review), location].filter(Boolean).join(' · ');
 const priceLabel = price ? formatPrice(price, lang) : undefined;
 ---
 

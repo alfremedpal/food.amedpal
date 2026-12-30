@@ -1,4 +1,4 @@
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import type { Lang } from '../i18n/ui';
 import { getReviews, type Review } from './reviews';
 
@@ -38,4 +38,21 @@ export async function getReviewsForEstablishment(
 ): Promise<Review[]> {
   const reviews = await getReviews(entry.data.lang);
   return reviews.filter((review) => review.data.establishment?.id === entry.id);
+}
+
+/**
+ * Name of the location a review was eaten at, if it sets `branch`. Throws on an
+ * unknown id so a typo fails the build.
+ */
+export async function getBranchName(review: Review): Promise<string | undefined> {
+  const { branch, establishment } = review.data;
+  if (!branch) return undefined;
+  const entry = establishment && (await getEntry(establishment));
+  const match = entry?.data.branches.find((b) => b.id === branch);
+  if (!match) {
+    throw new Error(
+      `Review "${review.id}": branch "${branch}" is not listed in the branches of its establishment (${establishment?.id ?? 'none set'}).`,
+    );
+  }
+  return match.name;
 }

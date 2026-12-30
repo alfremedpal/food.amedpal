@@ -9,7 +9,7 @@ import Breadcrumbs from '../components/Breadcrumbs.astro';
 import type { Lang } from '../i18n/ui';
 import { useTranslations, formatDate, formatPrice, localizedPath, routeSegment } from '../i18n/utils';
 import type { Review } from '../lib/reviews';
-import { establishmentSlug } from '../lib/establishments';
+import { establishmentSlug, getBranchName } from '../lib/establishments';
 import {
   absUrl,
   breadcrumbSchema,
@@ -53,7 +53,8 @@ const establishmentHref = establishmentLinkable
   ? localizedPath(lang, `${routeSegment(lang, 'places')}/${establishmentSlug(establishment)}`)
   : undefined;
 const placeName = establishment?.data.title ?? place;
-const where = [placeName, location].filter(Boolean).join(' · ');
+const area = [await getBranchName(review), location].filter(Boolean).join(' · ');
+const where = [placeName, area].filter(Boolean).join(' · ');
 
 // Breadcrumbs mirror the topical hierarchy, not the flat URL: when the dish
 // belongs to a tracked place, the trail runs Home → Places → <place> → <dish>;
@@ -104,7 +105,7 @@ const schema = jsonLdGraph([
         establishmentHref ? (
           <p class="where">
             <a href={establishmentHref}>{placeName}</a>
-            {location && <span class="where-loc"> · {location}</span>}
+            {area && <span class="where-loc"> · {area}</span>}
           </p>
         ) : (
           where && <p class="where">{where}</p>

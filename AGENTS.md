@@ -145,6 +145,29 @@ review at the establishment **in its own language** (an `en` review →
 `en/casa-julia`). The reference is validated at build time, so a wrong id fails
 the build rather than breaking silently.
 
+**Several locations.** A restaurant with more than one location is still **one
+entry**. List them under `branches`, and set `branch: <id>` on each dish review:
+
+```yaml
+# establishment
+branches:
+  - id: norte
+    name: Norte
+    rating: 4.5   # optional
+  - id: centro
+    name: Centro
+
+# review
+establishment: en/some-place
+branch: norte
+```
+
+The place page then gets a switch that filters its dishes by location, and its
+card shows the number of locations. The place's own `rating` stays your overall
+score; it is not averaged from the branches. A dish
+without `branch` only shows under "All"; an unknown id fails the build. The same
+dish eaten at two locations is two reviews.
+
 As with reviews, give an establishment and its translation the same
 `translationKey` so the switcher can jump between them, and `draft: true` hides
 it in production. A review that links to a still-draft establishment won't render

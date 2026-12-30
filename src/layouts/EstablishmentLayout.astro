@@ -35,6 +35,7 @@ const {
   heroImage,
   rating,
   location,
+  branches,
 } = establishment.data;
 const placesHref = localizedPath(lang, routeSegment(lang, 'places'));
 
@@ -134,19 +135,61 @@ const schema = jsonLdGraph([
     <section class="dishes" data-pagefind-ignore>
       <h2>{t('place.dishes')}</h2>
       {
+        branches.length > 0 && (
+          <fieldset class="branches" hidden>
+            <legend class="visually-hidden">{t('place.branches')}</legend>
+            <label>
+              <input type="radio" name="branch" value="" checked autocomplete="off" />
+              {t('place.branches.all')}
+            </label>
+            {branches.map((branch) => (
+              <label>
+                <input type="radio" name="branch" value={branch.id} autocomplete="off" />
+                {branch.name}
+                {branch.rating !== undefined && (
+                  <span class="branch-rating">★ {branch.rating}</span>
+                )}
+              </label>
+            ))}
+          </fieldset>
+        )
+      }
+      {
         dishes.length === 0 ? (
           <p class="empty">{t('place.dishes.empty')}</p>
         ) : (
           <div class="grid">
             {dishes.map((review) => (
-              <ReviewCard review={review} lang={lang} />
+              <div class="dish" data-branch={review.data.branch}>
+                <ReviewCard review={review} lang={lang} />
+              </div>
             ))}
+            <p class="empty" role="status" data-branch-empty hidden>{t('place.dishes.empty')}</p>
           </div>
         )
       }
     </section>
   </article>
 </BaseLayout>
+
+<script>
+  // The switch ships hidden and is revealed here: without JS all dishes show.
+  const filter = document.querySelector<HTMLFieldSetElement>('.branches');
+  if (filter) {
+    const dishes = document.querySelectorAll<HTMLElement>('.dish');
+    const empty = document.querySelector<HTMLElement>('[data-branch-empty]');
+    filter.hidden = false;
+    filter.addEventListener('change', (event) => {
+      const branch = (event.target as HTMLInputElement).value;
+      let visible = 0;
+      dishes.forEach((dish) => {
+        dish.hidden = branch !== '' && dish.dataset.branch !== branch;
+        if (!dish.hidden) visible++;
+      });
+      if (empty) empty.hidden = visible > 0;
+    });
+  }
+</script>
 
 <style>
   .place {
@@ -218,6 +261,54 @@ const schema = jsonLdGraph([
   .dishes h2 {
     margin: 0 0 1.25rem;
     font-size: 1.9rem;
+  }
+  .branches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    border: 0;
+  }
+  .branches[hidden],
+  .dish[hidden] {
+    display: none;
+  }
+  .branches label {
+    position: relative;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .branches label:hover {
+    border-color: var(--accent);
+  }
+  .branches label:has(:checked) {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+  .branches label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .branches input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .branch-rating {
+    margin-inline-start: 0.35rem;
+  }
+  /* Keep cards in a row equally tall through the wrapper. */
+  .dish {
+    display: grid;
   }
   .grid {
     display: grid;

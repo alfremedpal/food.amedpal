@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { Lang } from '../i18n/ui';
-import { localizedPath, routeSegment } from '../i18n/utils';
+import { localizedPath, routeSegment, useTranslations } from '../i18n/utils';
 import { establishmentSlug, type Establishment } from '../lib/establishments';
 import Rating from './Rating.astro';
 import HeroPlaceholder from './HeroPlaceholder.astro';
@@ -20,8 +20,15 @@ const href = localizedPath(
   lang,
   `${routeSegment(lang, 'places')}/${establishmentSlug(establishment)}`,
 );
-const { title, description, tags, heroImage, rating, location } =
+const { title, description, tags, heroImage, rating, location, branches } =
   establishment.data;
+const t = useTranslations(lang);
+const where = [
+  location,
+  branches.length > 1 && `${branches.length} ${t('place.branches.count')}`,
+]
+  .filter(Boolean)
+  .join(' · ');
 ---
 
 <article class="card">
@@ -45,7 +52,7 @@ const { title, description, tags, heroImage, rating, location } =
   </a>
   <div class="body">
     <h3><a href={href}>{title}</a></h3>
-    {location && <p class="where">{location}</p>}
+    {where && <p class="where">{where}</p>}
     <p class="desc">{description}</p>
     <div class="foot">
       {
