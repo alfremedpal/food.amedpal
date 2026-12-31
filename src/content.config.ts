@@ -12,6 +12,19 @@ const reviews = defineCollection({
     updatedDate: z.coerce.date().optional(),
     /** Overall score, 0–5 (halves allowed, e.g. 4.5). */
     rating: z.number().min(0).max(5),
+    /**
+     * Past rating changes: when, and which score it changed *from*. The new
+     * score is derived (the next change's `from`, or the current `rating`).
+     */
+    ratingHistory: z
+      .array(
+        z.object({
+          date: z.coerce.date(),
+          from: z.number().min(0).max(5),
+          reason: z.string().optional(),
+        }),
+      )
+      .default([]),
     tags: z.array(z.string()).default([]),
     /** Where it was eaten — restaurant, brand, market stall… */
     place: z.string().optional(),
@@ -46,6 +59,18 @@ const reviews = defineCollection({
     /** Slug of the same review in the other language, for the lang switcher. */
     translationKey: z.string().optional(),
     draft: z.boolean().default(false),
+  }).superRefine(({ rating, ratingHistory }, ctx) => {
+    // Catches a history entry added without updating `rating` (4.5 → 4.5).
+    const sorted = ratingHistory.toSorted((a, b) => a.date.valueOf() - b.date.valueOf());
+    sorted.forEach(({ from }, i) => {
+      if (from === (sorted[i + 1]?.from ?? rating)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ratingHistory'],
+          message: `A change from ${from} to ${from} is not a change. Did you forget to update "rating"?`,
+        });
+      }
+    });
   }),
 });
 

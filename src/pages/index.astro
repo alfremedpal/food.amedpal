@@ -6,7 +6,8 @@ import { CARD_SIZES_SCROLLER } from '../lib/images';
 import CardRow from '../components/CardRow.astro';
 import LanguageOffer from '../components/LanguageOffer.astro';
 import AnnouncementList from '../components/AnnouncementList.astro';
-import { getFavorites, getReviews } from '../lib/reviews';
+import RatingUpdateList from '../components/RatingUpdateList.astro';
+import { getFavorites, getRatingUpdates, getReviews } from '../lib/reviews';
 import { getRecentlyVisited } from '../lib/establishments';
 import { getAnnouncements } from '../lib/announcements';
 import { useTranslations, localizedPath, routeSegment } from '../i18n/utils';
@@ -17,6 +18,7 @@ const t = useTranslations(lang);
 const reviews = (await getReviews(lang)).slice(0, 6);
 const favorites = await getFavorites(lang, 'Mérida', 3);
 const establishments = (await getRecentlyVisited(lang)).slice(0, 3);
+const ratingUpdates = await getRatingUpdates(lang, 3);
 const announcements = (await getAnnouncements(lang)).slice(0, 4);
 const alternates = { es: '/', en: '/en/' };
 
@@ -118,6 +120,15 @@ const schema = jsonLdGraph(
   </section>
 
   {
+    ratingUpdates.length > 0 && (
+      <section>
+        <h2 class="notes">{t('home.ratingUpdates')}</h2>
+        <RatingUpdateList updates={ratingUpdates} lang={lang} />
+      </section>
+    )
+  }
+
+  {
     announcements.length > 0 && (
       <section>
         <h2 class="notes">{t('home.announcements')}</h2>
@@ -146,7 +157,7 @@ const schema = jsonLdGraph(
     margin: 3rem 0 1.25rem;
     font-size: clamp(1.4rem, 6vw, 1.9rem);
   }
-  /* Site news is a footnote next to the reviews. */
+  /* Rating updates and site news are footnotes next to the reviews. */
   .notes {
     margin-bottom: 0.25rem;
     font-size: 1.1rem;

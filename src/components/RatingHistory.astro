@@ -1,0 +1,65 @@
+---
+import type { Lang } from '../i18n/ui';
+import { useTranslations, formatDate } from '../i18n/utils';
+import type { RatingChange as Change } from '../lib/reviews';
+import RatingChange from './RatingChange.astro';
+
+interface Props {
+  /** From `getRatingChanges()`: newest first. */
+  changes: Change[];
+  lang: Lang;
+}
+const { changes, lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+{
+  changes.length > 0 && (
+    <section id="rating-history" class="rating-history" data-pagefind-ignore>
+      <h2>{t('review.ratingHistory')}</h2>
+      <ol>
+        {changes.map(({ date, from, to, reason }) => (
+          <li>
+            <time datetime={date.toISOString()}>{formatDate(date, lang)}</time>
+            <span class="dot">·</span>
+            <RatingChange from={from} to={to} lang={lang} />
+            {reason && <p>{reason}</p>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+<style>
+  /* Sits right under RatingBlock, on its axis: it explains that score. */
+  .rating-history {
+    margin-top: -1.25rem; /* pulls into RatingBlock's 2.5rem bottom margin */
+    scroll-margin-top: 6rem; /* clears the sticky header */
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .rating-history h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    text-decoration: none;
+  }
+  .rating-history ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .rating-history li + li {
+    margin-top: 1rem;
+  }
+  .dot {
+    margin-inline: 0.4rem;
+  }
+  .rating-history p {
+    max-width: 32rem;
+    margin: 0.2rem auto 0;
+    font-style: italic;
+    text-wrap: balance;
+  }
+</style>

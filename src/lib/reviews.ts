@@ -59,3 +59,34 @@ export async function getFavorites(
     })
     .slice(0, limit);
 }
+
+export interface RatingChange {
+  date: Date;
+  from: number;
+  to: number;
+  reason?: string;
+}
+
+/**
+ * A dish's rating changes, newest first. Each one ended at the score the next
+ * one started from; the latest ended at the current rating.
+ */
+export function getRatingChanges({ data }: Review): RatingChange[] {
+  return data.ratingHistory
+    .toSorted((a, b) => a.date.valueOf() - b.date.valueOf())
+    .map((change, i, sorted) => ({ ...change, to: sorted[i + 1]?.from ?? data.rating }))
+    .reverse();
+}
+
+export interface RatingUpdate {
+  review: Review;
+  change: RatingChange;
+}
+
+/** The dishes re-rated most recently, each with its latest change. */
+export async function getRatingUpdates(lang: Lang, limit: number): Promise<RatingUpdate[]> {
+  return (await getReviews(lang))
+    .flatMap((review) => getRatingChanges(review).slice(0, 1).map((change) => ({ review, change })))
+    .sort((a, b) => b.change.date.valueOf() - a.change.date.valueOf())
+    .slice(0, limit);
+}

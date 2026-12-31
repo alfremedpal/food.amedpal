@@ -1,0 +1,52 @@
+---
+import type { Lang } from '../i18n/ui';
+import { formatDate, localizedPath, routeSegment } from '../i18n/utils';
+import { reviewSlug, type RatingUpdate } from '../lib/reviews';
+import RatingChange from './RatingChange.astro';
+
+interface Props {
+  updates: RatingUpdate[];
+  lang: Lang;
+}
+const { updates, lang } = Astro.props;
+---
+
+<ul class="update-list">
+  {
+    updates.map(({ review, change }) => (
+      <li class="update">
+        <a
+          href={`${localizedPath(lang, `${routeSegment(lang, 'reviews')}/${reviewSlug(review)}`)}#rating-history`}
+        >
+          {review.data.title}
+        </a>
+        <RatingChange from={change.from} to={change.to} lang={lang} />
+        <time datetime={change.date.toISOString()}>{formatDate(change.date, lang)}</time>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .update-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .update {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  time {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+</style>

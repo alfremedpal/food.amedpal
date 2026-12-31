@@ -153,7 +153,7 @@ const codes = Object.keys(languages) as Lang[];
 
 <script>
   document.querySelectorAll('[data-lang-dd]').forEach((dd) => {
-    const btn = dd.querySelector('[data-lang-toggle]');
+    const btn = dd.querySelector<HTMLElement>('[data-lang-toggle]');
     if (!btn) return;
 
     // Persist an explicit language choice so it overrides browser detection.
@@ -184,7 +184,10 @@ const codes = Object.keys(languages) as Lang[];
       if (!dd.contains(e.target as Node)) close();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') close();
+      if (e.key !== 'Escape' || !dd.hasAttribute('data-open')) return;
+      // Closing hides the focused link, so hand focus back to the button.
+      if (dd.contains(document.activeElement)) btn.focus();
+      close();
     });
   });
 </script>

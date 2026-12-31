@@ -88,6 +88,10 @@ lang: en
 pubDate: 2026-08-20
 updatedDate: 2026-09-05  # optional — shown as "Edited on" when present
 rating: 4.5              # 0–5, halves allowed
+ratingHistory:           # optional — past rating changes (see below)
+  - date: 2026-09-05
+    from: 5
+    reason: A bit saltier this time.   # optional
 place: Casa Julia        # optional — restaurant / brand / stall
 location: Madrid         # optional — city or area
 establishment: en/casa-julia   # optional — lang-prefixed id of an establishment
@@ -102,6 +106,13 @@ Review body in Markdown…
 
 Give a review and its translation the **same `translationKey`** so the language
 switcher can jump between them. Drafts (`draft: true`) are hidden in production.
+
+When a dish's rating changes, update `rating` and add a `ratingHistory` entry
+with the date and the **old** score, in both languages (forgetting to update
+`rating` fails the build). The new score is derived,
+the review page shows the log below the stars, and its date line reads "Rating
+changed on" unless `updatedDate` is more recent. The home page lists the three
+dishes re-rated most recently under "Updated ratings".
 
 Set `establishment` when the dish belongs to a place that has its own page (see
 [Establishments](#establishments)). Its value is the **lang-prefixed id** of an

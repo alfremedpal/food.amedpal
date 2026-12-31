@@ -5,10 +5,11 @@ import { getEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import Rating from '../components/Rating.astro';
 import RatingBlock from '../components/RatingBlock.astro';
+import RatingHistory from '../components/RatingHistory.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import type { Lang } from '../i18n/ui';
 import { useTranslations, formatDate, formatPrice, localizedPath, routeSegment } from '../i18n/utils';
-import type { Review } from '../lib/reviews';
+import { getRatingChanges, type Review } from '../lib/reviews';
 import { establishmentSlug, getBranchName } from '../lib/establishments';
 import {
   absUrl,
@@ -29,7 +30,6 @@ const {
   title,
   description,
   pubDate,
-  updatedDate,
   tags,
   heroImage,
   rating,
@@ -37,6 +37,13 @@ const {
   location,
   price,
 } = review.data;
+// A rating change counts as an edit, so show whichever happened last.
+const ratingChanges = getRatingChanges(review);
+const ratingChangedDate = ratingChanges.at(0)?.date;
+const editedDate = review.data.updatedDate;
+const ratingChangedLast =
+  ratingChangedDate !== undefined && (!editedDate || ratingChangedDate >= editedDate);
+const updatedDate = ratingChangedLast ? ratingChangedDate : editedDate;
 const priceLabel = price ? formatPrice(price, lang) : undefined;
 const reviewsHref = localizedPath(lang, routeSegment(lang, 'reviews'));
 
@@ -125,7 +132,13 @@ const schema = jsonLdGraph([
             <>
               <span class="dot">·</span>
               <time datetime={updatedDate.toISOString()} class="updated">
-                {t('review.updated')} {formatDate(updatedDate, lang)}
+                {ratingChangedLast ? (
+                  <a href="#rating-history">
+                    {t('review.ratingChanged')} {formatDate(updatedDate, lang)}
+                  </a>
+                ) : (
+                  <>{t('review.updated')} {formatDate(updatedDate, lang)}</>
+                )}
               </time>
             </>
           )
@@ -163,6 +176,7 @@ const schema = jsonLdGraph([
     <div class="prose">
       <slot />
       <RatingBlock value={rating} />
+      <RatingHistory changes={ratingChanges} lang={lang} />
     </div>
   </article>
 </BaseLayout>
@@ -212,6 +226,7 @@ const schema = jsonLdGraph([
     background: var(--bg-elevated);
   }
   .lead {
+    text-wrap: pretty; /* no lone last word */
     margin: 0 0 1rem;
     font-size: 1.15rem;
     color: var(--text-muted);

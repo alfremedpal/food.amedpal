@@ -1,0 +1,27 @@
+---
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  from: number;
+  to: number;
+  lang: Lang;
+}
+const { from, to, lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<span class="change">
+  <span aria-hidden="true">{from} → {to}</span>
+  {/* Screen readers don't reliably speak the arrow. */}
+  <span class="visually-hidden">{t('review.ratingFrom')} {from} {t('review.ratingTo')} {to}</span>
+</span>
+
+<style>
+  .change {
+    position: relative; /* contains the visually hidden text */
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+</style>
