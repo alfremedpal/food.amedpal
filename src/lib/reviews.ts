@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { Lang } from '../i18n/ui';
+import { formatPrice } from '../i18n/utils';
 
 export type Review = CollectionEntry<'reviews'>;
 
@@ -60,33 +61,59 @@ export async function getFavorites(
     .slice(0, limit);
 }
 
-export interface RatingChange {
+/** A change with its values ready to display. */
+export interface Change {
   date: Date;
-  from: number;
-  to: number;
+  from: string | number;
+  to: string | number;
   reason?: string;
 }
 
 /**
- * A dish's rating changes, newest first. Each one ended at the score the next
- * one started from; the latest ended at the current rating.
+ * Newest first. Each change ended at the value the next one started from; the
+ * latest ended at the current value.
  */
-export function getRatingChanges({ data }: Review): RatingChange[] {
-  return data.ratingHistory
+function withResult<T extends { date: Date; from: number }>(history: T[], current: number) {
+  return history
     .toSorted((a, b) => a.date.valueOf() - b.date.valueOf())
-    .map((change, i, sorted) => ({ ...change, to: sorted[i + 1]?.from ?? data.rating }))
+    .map((change, i, sorted) => ({ ...change, to: sorted[i + 1]?.from ?? current }))
     .reverse();
 }
 
-export interface RatingUpdate {
-  review: Review;
-  change: RatingChange;
+export function getRatingChanges({ data }: Review): Change[] {
+  return withResult(data.ratingHistory, data.rating);
 }
 
-/** The dishes re-rated most recently, each with its latest change. */
-export async function getRatingUpdates(lang: Lang, limit: number): Promise<RatingUpdate[]> {
+export function getPriceChanges({ data }: Review): Change[] {
+  const { price, priceHistory, lang } = data;
+  if (!price) return [];
+  const format = (amount: number) => formatPrice({ ...price, amount }, lang);
+  return withResult(priceHistory, price.amount).map(({ date, from, to }) => ({
+    date,
+    from: format(from),
+    to: format(to),
+  }));
+}
+
+export interface Update {
+  review: Review;
+  change: Change;
+}
+
+/** The dishes that changed most recently, each with its latest change. */
+async function getUpdates(
+  lang: Lang,
+  limit: number,
+  getChanges: (review: Review) => Change[],
+): Promise<Update[]> {
   return (await getReviews(lang))
-    .flatMap((review) => getRatingChanges(review).slice(0, 1).map((change) => ({ review, change })))
+    .flatMap((review) => getChanges(review).slice(0, 1).map((change) => ({ review, change })))
     .sort((a, b) => b.change.date.valueOf() - a.change.date.valueOf())
     .slice(0, limit);
 }
+
+export const getRatingUpdates = (lang: Lang, limit: number) =>
+  getUpdates(lang, limit, getRatingChanges);
+
+export const getPriceUpdates = (lang: Lang, limit: number) =>
+  getUpdates(lang, limit, getPriceChanges);

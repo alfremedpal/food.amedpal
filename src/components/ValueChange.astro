@@ -3,8 +3,8 @@ import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
 
 interface Props {
-  from: number;
-  to: number;
+  from: string | number;
+  to: string | number;
   lang: Lang;
 }
 const { from, to, lang } = Astro.props;
@@ -14,7 +14,7 @@ const t = useTranslations(lang);
 <span class="change">
   <span aria-hidden="true">{from} → {to}</span>
   {/* Screen readers don't reliably speak the arrow. */}
-  <span class="visually-hidden">{t('review.ratingFrom')} {from} {t('review.ratingTo')} {to}</span>
+  <span class="visually-hidden">{t('change.from')} {from} {t('change.to')} {to}</span>
 </span>
 
 <style>

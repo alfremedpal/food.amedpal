@@ -1,0 +1,84 @@
+---
+import type { Lang } from '../i18n/ui';
+import { formatDate } from '../i18n/utils';
+import type { Change } from '../lib/reviews';
+import ValueChange from './ValueChange.astro';
+
+interface Props {
+  /** Anchor for links to this history. */
+  id: string;
+  title: string;
+  /** Newest first. */
+  changes: Change[];
+  /** Small print below the list. */
+  note?: string;
+  lang: Lang;
+}
+const { id, title, changes, note, lang } = Astro.props;
+---
+
+{
+  changes.length > 0 && (
+    <section id={id} class="change-history" data-pagefind-ignore>
+      <h2>{title}</h2>
+      <ol>
+        {changes.map(({ date, from, to, reason }) => (
+          <li>
+            <time datetime={date.toISOString()}>{formatDate(date, lang)}</time>
+            <span class="dot" aria-hidden="true">·</span>
+            <ValueChange from={from} to={to} lang={lang} />
+            {reason && <p>{reason}</p>}
+          </li>
+        ))}
+      </ol>
+      {note && <p class="note">{note}</p>}
+    </section>
+  )
+}
+
+<style>
+  /* Sits right under RatingBlock, on its axis. */
+  .change-history {
+    margin-top: -1.25rem; /* pulls into RatingBlock's 2.5rem bottom margin */
+    scroll-margin-top: 6rem; /* clears the sticky header */
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+  .change-history + .change-history {
+    margin-top: 1.5rem;
+  }
+  .change-history h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    text-decoration: none;
+  }
+  .change-history time {
+    white-space: nowrap;
+  }
+  .change-history ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .change-history li + li {
+    margin-top: 1rem;
+  }
+  .change-history li:not(:has(p)) + li:not(:has(p)) {
+    margin-top: 0.35rem;
+  }
+  .dot {
+    margin-inline: 0.4rem;
+  }
+  .change-history p {
+    max-width: 32rem;
+    margin: 0.2rem auto 0;
+    font-style: italic;
+    text-wrap: balance;
+  }
+  .change-history .note {
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+    font-style: normal;
+  }
+</style>

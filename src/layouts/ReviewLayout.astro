@@ -5,11 +5,11 @@ import { getEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import Rating from '../components/Rating.astro';
 import RatingBlock from '../components/RatingBlock.astro';
-import RatingHistory from '../components/RatingHistory.astro';
+import ChangeHistory from '../components/ChangeHistory.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import type { Lang } from '../i18n/ui';
 import { useTranslations, formatDate, formatPrice, localizedPath, routeSegment } from '../i18n/utils';
-import { getRatingChanges, type Review } from '../lib/reviews';
+import { getPriceChanges, getRatingChanges, type Review } from '../lib/reviews';
 import { establishmentSlug, getBranchName } from '../lib/establishments';
 import {
   absUrl,
@@ -37,13 +37,20 @@ const {
   location,
   price,
 } = review.data;
-// A rating change counts as an edit, so show whichever happened last.
 const ratingChanges = getRatingChanges(review);
-const ratingChangedDate = ratingChanges.at(0)?.date;
-const editedDate = review.data.updatedDate;
-const ratingChangedLast =
-  ratingChangedDate !== undefined && (!editedDate || ratingChangedDate >= editedDate);
-const updatedDate = ratingChangedLast ? ratingChangedDate : editedDate;
+const priceChanges = getPriceChanges(review);
+
+// Rating and price changes count as edits, so show whichever happened last.
+// On a tie the first one listed wins.
+const lastEdit = [
+  { date: ratingChanges.at(0)?.date, label: t('review.ratingChanged'), href: '#rating-history' },
+  { date: priceChanges.at(0)?.date, label: t('review.priceChanged'), href: '#price-history' },
+  { date: review.data.updatedDate, label: t('review.updated') },
+]
+  .filter((edit) => edit.date !== undefined)
+  .sort((a, b) => b.date!.valueOf() - a.date!.valueOf())
+  .at(0);
+const updatedDate = lastEdit?.date;
 const priceLabel = price ? formatPrice(price, lang) : undefined;
 const reviewsHref = localizedPath(lang, routeSegment(lang, 'reviews'));
 
@@ -128,16 +135,16 @@ const schema = jsonLdGraph([
           {t('review.published')} {formatDate(pubDate, lang)}
         </time>
         {
-          updatedDate && (
+          lastEdit && updatedDate && (
             <>
-              <span class="dot">·</span>
+              <span class="dot" aria-hidden="true">·</span>
               <time datetime={updatedDate.toISOString()} class="updated">
-                {ratingChangedLast ? (
-                  <a href="#rating-history">
-                    {t('review.ratingChanged')} {formatDate(updatedDate, lang)}
+                {lastEdit.href ? (
+                  <a href={lastEdit.href}>
+                    {lastEdit.label} {formatDate(updatedDate, lang)}
                   </a>
                 ) : (
-                  <>{t('review.updated')} {formatDate(updatedDate, lang)}</>
+                  <>{lastEdit.label} {formatDate(updatedDate, lang)}</>
                 )}
               </time>
             </>
@@ -176,8 +183,30 @@ const schema = jsonLdGraph([
     <div class="prose">
       <slot />
       <RatingBlock value={rating} />
-      <RatingHistory changes={ratingChanges} lang={lang} />
+      <ChangeHistory
+        id="rating-history"
+        title={t('review.ratingHistory')}
+        changes={ratingChanges}
+        lang={lang}
+      />
+      <ChangeHistory
+        id="price-history"
+        title={t('review.priceHistory')}
+        changes={priceChanges}
+        note={t('review.priceHistoryNote')}
+        lang={lang}
+      />
     </div>
+
+    <p class="next" data-pagefind-ignore>
+      {
+        establishmentHref ? (
+          <a href={establishmentHref}>{t('review.morePlace')} {placeName} →</a>
+        ) : (
+          <a href={reviewsHref}>{t('home.moreDishes')}</a>
+        )
+      }
+    </p>
   </article>
 </BaseLayout>
 
@@ -242,6 +271,36 @@ const schema = jsonLdGraph([
   }
   .updated {
     font-style: italic;
+  }
+  /* Phones: one date per line, with no separator left hanging. */
+  @media (max-width: 640px) {
+    .meta {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .meta .dot {
+      display: none;
+    }
+    .updated a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+    }
+  }
+  .next {
+    margin: 2rem 0 0;
+    text-align: center;
+  }
+  .next a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .next a:hover {
+    text-decoration: underline;
   }
   .tags {
     display: flex;

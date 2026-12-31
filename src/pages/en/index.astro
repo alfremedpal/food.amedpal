@@ -5,8 +5,8 @@ import EstablishmentCard from '../../components/EstablishmentCard.astro';
 import { CARD_SIZES_SCROLLER } from '../../lib/images';
 import CardRow from '../../components/CardRow.astro';
 import AnnouncementList from '../../components/AnnouncementList.astro';
-import RatingUpdateList from '../../components/RatingUpdateList.astro';
-import { getFavorites, getRatingUpdates, getReviews } from '../../lib/reviews';
+import UpdateList from '../../components/UpdateList.astro';
+import { getFavorites, getPriceUpdates, getRatingUpdates, getReviews } from '../../lib/reviews';
 import { getRecentlyVisited } from '../../lib/establishments';
 import { getAnnouncements } from '../../lib/announcements';
 import { useTranslations, localizedPath, routeSegment } from '../../i18n/utils';
@@ -18,6 +18,7 @@ const reviews = (await getReviews(lang)).slice(0, 6);
 const favorites = await getFavorites(lang, 'Mérida', 3);
 const establishments = (await getRecentlyVisited(lang)).slice(0, 3);
 const ratingUpdates = await getRatingUpdates(lang, 3);
+const priceUpdates = await getPriceUpdates(lang, 3);
 const announcements = (await getAnnouncements(lang)).slice(0, 4);
 const alternates = { es: '/', en: '/en/' };
 
@@ -120,7 +121,16 @@ const schema = jsonLdGraph(
     ratingUpdates.length > 0 && (
       <section>
         <h2 class="notes">{t('home.ratingUpdates')}</h2>
-        <RatingUpdateList updates={ratingUpdates} lang={lang} />
+        <UpdateList updates={ratingUpdates} kind="rating" lang={lang} />
+      </section>
+    )
+  }
+
+  {
+    priceUpdates.length > 0 && (
+      <section>
+        <h2 class="notes">{t('home.priceUpdates')}</h2>
+        <UpdateList updates={priceUpdates} kind="price" lang={lang} />
       </section>
     )
   }
@@ -154,11 +164,15 @@ const schema = jsonLdGraph(
     margin: 3rem 0 1.25rem;
     font-size: clamp(1.4rem, 6vw, 1.9rem);
   }
-  /* Rating updates and site news are footnotes next to the reviews. */
+  /* Rating and price updates and site news are footnotes next to the reviews. */
   .notes {
     margin-bottom: 0.25rem;
     font-size: 1.1rem;
     text-decoration: none;
+  }
+  /* Consecutive footnotes read as one group. */
+  section:has(> .notes) + section > .notes {
+    margin-top: 2rem;
   }
   .empty {
     color: var(--text-muted);

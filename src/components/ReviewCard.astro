@@ -221,6 +221,7 @@ const priceLabel = price ? formatPrice(price, lang) : undefined;
   }
   .desc {
     margin: 0 0 0.75rem;
+    text-wrap: pretty; /* no lone last word */
     color: var(--text-muted);
     font-size: 0.95rem;
     line-height: 1.5;

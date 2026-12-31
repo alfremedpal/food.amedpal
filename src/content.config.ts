@@ -44,6 +44,10 @@ const reviews = defineCollection({
           .transform((c) => c.toUpperCase()),
       })
       .optional(),
+    /** Past price changes: when, and which amount it changed *from*. */
+    priceHistory: z
+      .array(z.object({ date: z.coerce.date(), from: z.number().nonnegative() }))
+      .default([]),
     /**
      * The establishment this dish belongs to, as the lang-prefixed id of an
      * entry in the establishments collection. When set,
@@ -59,18 +63,31 @@ const reviews = defineCollection({
     /** Slug of the same review in the other language, for the lang switcher. */
     translationKey: z.string().optional(),
     draft: z.boolean().default(false),
-  }).superRefine(({ rating, ratingHistory }, ctx) => {
-    // Catches a history entry added without updating `rating` (4.5 → 4.5).
-    const sorted = ratingHistory.toSorted((a, b) => a.date.valueOf() - b.date.valueOf());
-    sorted.forEach(({ from }, i) => {
-      if (from === (sorted[i + 1]?.from ?? rating)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['ratingHistory'],
-          message: `A change from ${from} to ${from} is not a change. Did you forget to update "rating"?`,
-        });
-      }
-    });
+  }).superRefine(({ rating, ratingHistory, price, priceHistory }, ctx) => {
+    if (priceHistory.length > 0 && !price) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['priceHistory'],
+        message: 'Set the current "price" too.',
+      });
+    }
+    // Catches an entry added without updating the current value (4.5 → 4.5).
+    const checks = [
+      { key: 'ratingHistory', field: 'rating', history: ratingHistory, current: rating },
+      { key: 'priceHistory', field: 'price', history: priceHistory, current: price?.amount },
+    ];
+    for (const { key, field, history, current } of checks) {
+      const sorted = history.toSorted((a, b) => a.date.valueOf() - b.date.valueOf());
+      sorted.forEach(({ from }, i) => {
+        if (from === (sorted[i + 1]?.from ?? current)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `A change from ${from} to ${from} is not a change. Did you forget to update "${field}"?`,
+          });
+        }
+      });
+    }
   }),
 });
 

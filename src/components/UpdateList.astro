@@ -1,0 +1,93 @@
+---
+import { getEntry } from 'astro:content';
+import type { Lang } from '../i18n/ui';
+import { formatDate, localizedPath, routeSegment, useTranslations } from '../i18n/utils';
+import { getBranchName } from '../lib/establishments';
+import { reviewSlug, type Update } from '../lib/reviews';
+import ValueChange from './ValueChange.astro';
+
+interface Props {
+  updates: Update[];
+  kind: 'rating' | 'price';
+  lang: Lang;
+}
+const { updates, kind, lang } = Astro.props;
+const t = useTranslations(lang);
+const historyName = t(kind === 'rating' ? 'review.ratingHistory' : 'review.priceHistory');
+
+// Dish names repeat across places, so each row says where.
+const rows = await Promise.all(
+  updates.map(async ({ review, change }) => {
+    const { establishment, place, title } = review.data;
+    const placeName = (establishment && (await getEntry(establishment))?.data.title) ?? place;
+    return {
+      title,
+      change,
+      href: `${localizedPath(lang, `${routeSegment(lang, 'reviews')}/${reviewSlug(review)}`)}#${kind}-history`,
+      where: [placeName, await getBranchName(review)].filter(Boolean).join(' · '),
+    };
+  }),
+);
+---
+
+<ul class="update-list">
+  {
+    rows.map(({ title, change, href, where }) => (
+      <li class="update">
+        <span class="dish">
+          <a href={href}>
+            {title}
+            <span class="visually-hidden">({historyName})</span>
+          </a>
+          {where && <span class="where">{where}</span>}
+        </span>
+        <ValueChange from={change.from} to={change.to} lang={lang} />
+        <time datetime={change.date.toISOString()}>{formatDate(change.date, lang)}</time>
+      </li>
+    ))
+  }
+</ul>
+{kind === 'price' && <p class="note">{t('review.priceHistoryNote')}</p>}
+
+<style>
+  .update-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .update,
+  .dish {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+  a {
+    position: relative; /* contains the visually hidden text */
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+  .note {
+    margin: 0.6rem 0 0;
+  }
+  .where,
+  .note,
+  time {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  time {
+    white-space: nowrap;
+  }
+  /* Phones: the dish on one line, what changed on the next. */
+  @media (max-width: 640px) {
+    .dish {
+      flex-basis: 100%;
+    }
+    .update + .update {
+      margin-top: 0.5rem;
+    }
+  }
+</style>

@@ -16,7 +16,8 @@ const label = Number.isInteger(clamped) ? String(clamped) : clamped.toFixed(1);
     <span class="stars-bg" aria-hidden="true">★★★★★</span>
     <span class="stars-fg" style={`width:${pct}%`} aria-hidden="true">★★★★★</span>
   </span>
-  <span class="value">
+  {/* The stars above already announce the score. */}
+  <span class="value" aria-hidden="true">
     {label}<span class="max"> / 5</span>
   </span>
 </div>

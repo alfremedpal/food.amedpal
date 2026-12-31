@@ -110,9 +110,27 @@ switcher can jump between them. Drafts (`draft: true`) are hidden in production.
 When a dish's rating changes, update `rating` and add a `ratingHistory` entry
 with the date and the **old** score, in both languages (forgetting to update
 `rating` fails the build). The new score is derived,
-the review page shows the log below the stars, and its date line reads "Rating
-changed on" unless `updatedDate` is more recent. The home page lists the three
+the review page shows the log below the stars, and the home page lists the three
 dishes re-rated most recently under "Updated ratings".
+
+Price changes work the same way: update `price` and add a `priceHistory` entry
+with the old amount (same currency as `price`) and the date the change was
+**first noticed**, not necessarily when it happened; the site says so in a note.
+They show as "Price history" on the review page and "Price changes" on the home
+page.
+
+The date line at the top of a review names its latest edit: "Rating changed on",
+"Price changed on" or "Edited on" (`updatedDate`). On a tie, the rating wins,
+then the price.
+
+```yaml
+price:
+  amount: 350
+  currency: MXN
+priceHistory:
+  - date: 2026-12-23
+    from: 345
+```
 
 Set `establishment` when the dish belongs to a place that has its own page (see
 [Establishments](#establishments)). Its value is the **lang-prefixed id** of an
